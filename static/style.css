@@ -822,11 +822,6 @@ button:focus,
     box-shadow: none !important;
 }
 
-/* PWA install button: the [hidden] attribute must win over .btn's display rule */
-#installAppBtn[hidden] {
-    display: none !important;
-}
-
 .btn-arrow {
     transition: transform 0.25s ease;
 }

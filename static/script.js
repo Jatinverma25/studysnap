@@ -3616,4 +3616,13 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
     checkHealthStatus();
+
+    // TEMPORARY: remove after a few days
+    // Registers the self-uninstalling service worker so returning visitors get
+    // their old caches cleared; the app is no longer a PWA.
+    if ('serviceWorker' in navigator) {
+        window.addEventListener('load', function () {
+            navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(function () { });
+        });
+    }
 });

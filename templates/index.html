@@ -20,19 +20,12 @@
     <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" integrity="sha384-43gviWU0YVjaDtb/GhzOouOXtZMP/7XUzwPTstBeZFe/+rCMvRwr4yROQP43s0Xk" crossorigin="anonymous"></script>
     <!-- Chart.js for score trend analytics and progression tracking (pinned + SRI) -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js" integrity="sha384-NrKB+u6Ts6AtkIhwPixiKTzgSKNblyhlk0Sohlgar9UHUBzai/sgnNNWWd291xqt" crossorigin="anonymous"></script>
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v=cosmic-purple-v16">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v=cosmic-purple-v17">
 
-    <!-- PWA: web app manifest, theme colors, and installable app icons -->
-    <link rel="manifest" href="/static/manifest.webmanifest">
-    <link rel="icon" type="image/png" sizes="32x32" href="/static/icons/favicon-32.png">
-    <link rel="apple-touch-icon" href="/static/icons/apple-touch-icon.png">
+    <link rel="icon" type="image/png" sizes="32x32" href="/static/favicon-32.png">
     <meta name="description" content="StudySnap — transform any PDF document into quick study summaries, interactive quizzes, flashcards and track your study streak.">
     <meta name="theme-color" content="#0c0817">
     <meta name="theme-color" media="(prefers-color-scheme: light)" content="#ede7fa">
-    <meta name="mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <meta name="apple-mobile-web-app-title" content="StudySnap">
 </head>
 <body>
     <!-- Animated Circular Flexible Small Black Circle Cursor -->
@@ -140,11 +133,6 @@
                     <button type="button" id="myProgressBtn" class="btn btn-progress-nav btn-tactile-3d" title="View your study statistics and quiz rank" aria-label="Open My Progress Dashboard">
                         <span class="btn-icon" data-icon="bar-chart-3"></span>
                         <span class="btn-text">My Progress</span>
-                    </button>
-                    <!-- PWA: install app button (shown only when the browser offers an install prompt) -->
-                    <button type="button" id="installAppBtn" class="btn btn-progress-nav btn-tactile-3d" title="Install StudySnap as an app on this device" aria-label="Install StudySnap as an app" hidden>
-                        <span class="btn-icon" data-icon="download"></span>
-                        <span class="btn-text">Install App</span>
                     </button>
                     <!-- Account: signed-in users get an avatar chip with a logout menu; guests see nothing -->
                     <div class="user-menu-wrapper{{ '' if current_user else ' hidden' }}" id="userMenuWrapper">
@@ -1290,9 +1278,7 @@
     </div>
 
     <!-- Icon system (Lucide outline icons, auto-inits [data-icon] placeholders) -->
-    <script src="{{ url_for('static', filename='icons.js') }}?v=cosmic-purple-v16"></script>
-    <script src="{{ url_for('static', filename='script.js') }}?v=cosmic-purple-v16"></script>
-    <!-- PWA: service worker registration + native install prompt -->
-    <script src="{{ url_for('static', filename='pwa.js') }}?v=cosmic-purple-v16"></script>
+    <script src="{{ url_for('static', filename='icons.js') }}?v=cosmic-purple-v17"></script>
+    <script src="{{ url_for('static', filename='script.js') }}?v=cosmic-purple-v17"></script>
 </body>
 </html>

@@ -333,11 +333,11 @@ def serve_static(filename):
 
 @app.route('/sw.js', methods=['GET'])
 def serve_service_worker():
-    """Serves the PWA service worker from the app root so its scope can cover '/'.
+    """Serves the old service worker file, whose contents now self-unregister.
 
-    A worker served at /static/sw.js would be limited to the /static/ scope; the
-    Service-Worker-Allowed header lets the registration request scope '/'.
-    Served uncached so new worker versions are picked up immediately.
+    Kept temporarily (a few days) so visitors who already have the old worker
+    installed receive the cleanup version and have its caches deleted. Remove
+    this route (and static/sw.js) afterwards.
     """
     from flask import send_from_directory
     response = send_from_directory(app.static_folder, 'sw.js', mimetype='text/javascript')
