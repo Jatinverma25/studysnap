@@ -200,12 +200,15 @@ class TestAuthRoutes(unittest.TestCase):
     def test_index_shows_login_for_guest_hides_for_user(self):
         guest_html = self.client.get('/').get_data(as_text=True)
         self.assertIn('id="loginSection"', guest_html)
-        self.assertIn('class="login-section"', guest_html)
-        self.assertNotIn('class="login-section hidden"', guest_html)
+        # The server renders the auth state as a <body> class: guests see the
+        # login screen (auth-out), signed-in users see the app (auth-in).
+        self.assertIn('class="auth-out"', guest_html)
+        self.assertNotIn('class="auth-in"', guest_html)
 
         client = self._signup_fresh_client("mallory@example.com", "hunter22")
         user_html = client.get('/').get_data(as_text=True)
-        self.assertIn('class="login-section hidden"', user_html)
+        self.assertIn('class="auth-in"', user_html)
+        self.assertNotIn('class="auth-out"', user_html)
         self.assertIn('id="userMenuWrapper"', user_html)
         # Header chip should carry the user's initial.
         self.assertIn('M', user_html)

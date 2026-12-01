@@ -20,14 +20,14 @@
     <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" integrity="sha384-43gviWU0YVjaDtb/GhzOouOXtZMP/7XUzwPTstBeZFe/+rCMvRwr4yROQP43s0Xk" crossorigin="anonymous"></script>
     <!-- Chart.js for score trend analytics and progression tracking (pinned + SRI) -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js" integrity="sha384-NrKB+u6Ts6AtkIhwPixiKTzgSKNblyhlk0Sohlgar9UHUBzai/sgnNNWWd291xqt" crossorigin="anonymous"></script>
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v=cosmic-purple-v17">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v=cosmic-purple-v18">
 
     <link rel="icon" type="image/png" sizes="32x32" href="/static/favicon-32.png">
     <meta name="description" content="StudySnap — transform any PDF document into quick study summaries, interactive quizzes, flashcards and track your study streak.">
     <meta name="theme-color" content="#0c0817">
     <meta name="theme-color" media="(prefers-color-scheme: light)" content="#ede7fa">
 </head>
-<body>
+<body class="{{ 'auth-in' if current_user else 'auth-out' }}">
     <!-- Animated Circular Flexible Small Black Circle Cursor -->
     <div id="bouncyCursor" class="bouncy-cursor-container" aria-hidden="true">
         <div id="cursorBall" class="cursor-ball"></div>
@@ -50,7 +50,7 @@
     <!-- ================================================================ -->
     <!-- LOGIN / SIGN-IN SCREEN — shown first, hidden once signed in      -->
     <!-- ================================================================ -->
-    <section id="loginSection" class="login-section{{ ' hidden' if current_user else '' }}" aria-label="Sign in to StudySnap">
+    <section id="loginSection" class="login-section" aria-label="Sign in to StudySnap">
         <div class="login-aurora" aria-hidden="true">
             <div class="login-orb login-orb-1"></div>
             <div class="login-orb login-orb-2"></div>
@@ -1278,7 +1278,7 @@
     </div>
 
     <!-- Icon system (Lucide outline icons, auto-inits [data-icon] placeholders) -->
-    <script src="{{ url_for('static', filename='icons.js') }}?v=cosmic-purple-v17"></script>
-    <script src="{{ url_for('static', filename='script.js') }}?v=cosmic-purple-v17"></script>
+    <script src="{{ url_for('static', filename='icons.js') }}?v=cosmic-purple-v18"></script>
+    <script src="{{ url_for('static', filename='script.js') }}?v=cosmic-purple-v18"></script>
 </body>
 </html>

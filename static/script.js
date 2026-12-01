@@ -317,7 +317,6 @@ document.addEventListener('DOMContentLoaded', () => {
     // (Instagram-style screen. The server renders it hidden when the visitor
     //  is already signed in, so nothing here runs for them.)
     // ========================================================
-    const loginSection = document.getElementById('loginSection');
     const authForm = document.getElementById('authForm');
     const authNameField = document.getElementById('authNameField');
     const authNameInput = document.getElementById('authName');
@@ -382,7 +381,9 @@ document.addEventListener('DOMContentLoaded', () => {
         guestContinueBtn.addEventListener('click', () => {
             // Guests use the full app; their saves land in the anonymous bucket
             // (user_id IS NULL) on the server.
-            if (loginSection) loginSection.classList.add('hidden');
+            // One body-class switch: hides the login screen and reveals the app.
+            document.body.classList.remove('auth-out');
+            document.body.classList.add('auth-in');
             setAuthError('');
         });
     }

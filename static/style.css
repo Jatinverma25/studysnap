@@ -245,10 +245,18 @@ body {
     padding: 32px 20px;
     position: relative;
     z-index: 1;
-    display: flex;
+    /* Hidden by default until body.auth-in (see AUTH GATING in the login
+       section styles). Prevents the app from flashing before login. */
+    display: none;
     flex-direction: column;
     gap: 28px;
 }
+
+/* ---- AUTH GATING (partner rule) ----
+   body.auth-in is server-rendered on "/" for signed-in users AND is added
+   client-side after "Continue as Guest". Either way, the app shows only
+   after that decision — never before. */
+body.auth-in .app-container { display: flex; }
 
 /* Header */
 .header {
@@ -7684,7 +7692,9 @@ body.progress-page-active .progress-section {
     position: fixed;
     inset: 0;
     z-index: 3000;
-    display: flex;
+    /* Hidden by default; only body.auth-out reveals it (see the auth gating
+       rule below). Prevents any flash of the app before the login screen. */
+    display: none;
     align-items: center;
     justify-content: center;
     padding: 24px 20px;
@@ -7697,6 +7707,14 @@ body.progress-page-active .progress-section {
     color: var(--text-primary);
     animation: login-fade-in 0.45s ease both;
 }
+
+/* ---- Auth gating: single source of truth for which screen is visible ----
+   Both screens are display:none by default. The server renders
+   body.auth-in (signed-in users) or body.auth-out (guest sees the login
+   screen) directly in index.html, so the correct screen is painted on the
+   very first frame — no flash, no JS required. */
+body.auth-out .login-section { display: flex; }
+body.auth-in .login-section { display: none; }
 
 @keyframes login-fade-in {
     from { opacity: 0; }
