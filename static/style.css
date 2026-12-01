@@ -2824,27 +2824,6 @@ button:focus,
 }
 
 /* ========================================================
-   HIDE SYSTEM CURSOR (CUSTOM CURSOR REPLACEMENT)
-   ======================================================== */
-@media (hover: hover) and (pointer: fine) {
-    html,
-    body,
-    *,
-    *::before,
-    *::after,
-    button,
-    a,
-    input,
-    select,
-    textarea,
-    [role="button"],
-    [role="tab"],
-    .drop-zone {
-        cursor: none !important;
-    }
-}
-
-/* ========================================================
    LIGHT THEME (RICH MULTI-SHADE VIOLET PALETTE)
    Anti-glare, eye-friendly, varied purple tones with animated background
    ======================================================== */
