@@ -20,7 +20,7 @@
     <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" integrity="sha384-43gviWU0YVjaDtb/GhzOouOXtZMP/7XUzwPTstBeZFe/+rCMvRwr4yROQP43s0Xk" crossorigin="anonymous"></script>
     <!-- Chart.js for score trend analytics and progression tracking (pinned + SRI) -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js" integrity="sha384-NrKB+u6Ts6AtkIhwPixiKTzgSKNblyhlk0Sohlgar9UHUBzai/sgnNNWWd291xqt" crossorigin="anonymous"></script>
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v=cosmic-purple-v18">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v=cosmic-purple-v19">
 
     <link rel="icon" type="image/png" sizes="32x32" href="/static/favicon-32.png">
     <meta name="description" content="StudySnap — transform any PDF document into quick study summaries, interactive quizzes, flashcards and track your study streak.">
@@ -29,30 +29,10 @@
 </head>
 <body class="{{ 'auth-in' if current_user else 'auth-out' }}">
 
-    <!-- Animated Ambient Background Mesh (Violet Aurora in Dark & Light) -->
-    <div class="ambient-background-mesh" aria-hidden="true">
-        <div class="background-glow orb-1 top-left"></div>
-        <div class="background-glow orb-2 bottom-right"></div>
-        <div class="background-glow orb-3 center-right"></div>
-        <div class="background-glow orb-4 bottom-left"></div>
-    </div>
-
-    <!-- Particle Drift Interactive Background System (ASCII + Laser Beams) -->
-    <div id="particleDriftBackground" class="particle-drift-bg" aria-hidden="true">
-        <canvas id="particle-canvas" class="particle-drift-canvas"></canvas>
-        <div class="particle-drift-noise"></div>
-    </div>
-
     <!-- ================================================================ -->
     <!-- LOGIN / SIGN-IN SCREEN — shown first, hidden once signed in      -->
     <!-- ================================================================ -->
     <section id="loginSection" class="login-section" aria-label="Sign in to StudySnap">
-        <div class="login-aurora" aria-hidden="true">
-            <div class="login-orb login-orb-1"></div>
-            <div class="login-orb login-orb-2"></div>
-            <div class="login-orb login-orb-3"></div>
-        </div>
-
         <div class="login-shell">
             <div class="login-brand">
                 <div class="login-logo" aria-hidden="true">
@@ -1274,7 +1254,7 @@
     </div>
 
     <!-- Icon system (Lucide outline icons, auto-inits [data-icon] placeholders) -->
-    <script src="{{ url_for('static', filename='icons.js') }}?v=cosmic-purple-v18"></script>
-    <script src="{{ url_for('static', filename='script.js') }}?v=cosmic-purple-v18"></script>
+    <script src="{{ url_for('static', filename='icons.js') }}?v=cosmic-purple-v19"></script>
+    <script src="{{ url_for('static', filename='script.js') }}?v=cosmic-purple-v19"></script>
 </body>
 </html>
