@@ -35,6 +35,13 @@ class TestQuizRoutes(unittest.TestCase):
         app_module.JSON_PATH = os.path.join(self._tmpdir.name, 'quiz_history.json')
         init_db()
 
+    def _signup_fresh_client(self, email):
+        """Quiz history and stats are login-only; tests must be authenticated."""
+        client = app.test_client()
+        res = client.post('/signup', json={"email": email, "password": "hunter22"})
+        self.assertEqual(res.status_code, 200)
+        return client
+
     def tearDown(self):
         self._tmpdir.cleanup()
 
@@ -100,6 +107,8 @@ class TestQuizRoutes(unittest.TestCase):
 
     def test_quiz_save_and_history(self):
         """Tests saving a quiz result with difficulty to SQLite / JSON and retrieving it via /quiz/history."""
+        # Quiz history is login-only, so the test acts as a signed-in user.
+        client = self._signup_fresh_client("save_history@example.com")
         payload = {
             "pdf_name": "quantum_physics.pdf",
             "score": 18,
@@ -110,7 +119,7 @@ class TestQuizRoutes(unittest.TestCase):
             "created_at": "2026-09-26 20:00:00"
         }
 
-        save_response = self.client.post(
+        save_response = client.post(
             "/quiz/save",
             data=json.dumps(payload),
             content_type="application/json"
@@ -122,7 +131,7 @@ class TestQuizRoutes(unittest.TestCase):
         self.assertIn("id", save_data)
 
         # Retrieve history
-        history_response = self.client.get("/quiz/history")
+        history_response = client.get("/quiz/history")
         self.assertEqual(history_response.status_code, 200)
         history_data = history_response.get_json()
         self.assertTrue(history_data["success"])
@@ -134,8 +143,13 @@ class TestQuizRoutes(unittest.TestCase):
         self.assertEqual(latest["total"], 20)
         self.assertEqual(latest["difficulty"], "hard")
 
+        # Guests must be blocked from reading history (privacy fix).
+        self.assertEqual(self.client.get("/quiz/history").status_code, 401)
+
     def test_quiz_stats_endpoint(self):
         """Tests /quiz/stats returns aggregated metrics and level progression."""
+        # Quiz stats are login-only, so the test acts as a signed-in user.
+        client = self._signup_fresh_client("stats@example.com")
         # Seed one record: each test runs against an isolated temp database.
         seed = {
             "pdf_name": "stats_seed.pdf",
@@ -146,10 +160,10 @@ class TestQuizRoutes(unittest.TestCase):
             "difficulty": "medium",
             "created_at": "2026-09-27 12:00:00"
         }
-        seed_res = self.client.post("/quiz/save", data=json.dumps(seed), content_type="application/json")
+        seed_res = client.post("/quiz/save", data=json.dumps(seed), content_type="application/json")
         self.assertEqual(seed_res.status_code, 200)
 
-        response = self.client.get("/quiz/stats")
+        response = client.get("/quiz/stats")
         self.assertEqual(response.status_code, 200)
         data = response.get_json()
         self.assertTrue(data["success"])
@@ -168,17 +182,22 @@ class TestQuizRoutes(unittest.TestCase):
         self.assertGreaterEqual(stats["total_quizzes"], 1)
 
         # Also test the unified /quiz/progress endpoint
-        progress_res = self.client.get("/quiz/progress")
+        progress_res = client.get("/quiz/progress")
         self.assertEqual(progress_res.status_code, 200)
         progress_data = progress_res.get_json()
         self.assertTrue(progress_data["success"])
         self.assertIn("stats", progress_data)
         self.assertIn("history", progress_data)
 
+        # Guests must be blocked from reading stats (privacy fix).
+        self.assertEqual(self.client.get("/quiz/stats").status_code, 401)
+
     def test_impossible_tier_at_100_percent(self):
         """Tests that reaching 100% average score unlocks Tier 5: Impossible."""
+        # Quiz stats are login-only, so the test acts as a signed-in user.
+        client = self._signup_fresh_client("impossible@example.com")
         # Reset data first for clean calculation
-        self.client.post("/quiz/reset")
+        client.post("/quiz/reset")
         payload = {
             "pdf_name": "perfect_score_doc.pdf",
             "score": 10,
@@ -188,11 +207,11 @@ class TestQuizRoutes(unittest.TestCase):
             "difficulty": "hard",
             "created_at": "2026-09-27 12:00:00"
         }
-        save_res = self.client.post("/quiz/save", data=json.dumps(payload), content_type="application/json")
+        save_res = client.post("/quiz/save", data=json.dumps(payload), content_type="application/json")
         self.assertEqual(save_res.status_code, 200)
 
         # Query stats
-        stats_res = self.client.get("/quiz/stats")
+        stats_res = client.get("/quiz/stats")
         self.assertEqual(stats_res.status_code, 200)
         data = stats_res.get_json()
         stats = data["stats"]
@@ -206,6 +225,8 @@ class TestQuizRoutes(unittest.TestCase):
 
     def test_quiz_reset_endpoint(self):
         """Tests that POST /quiz/reset wipes all data, resetting stats and history to starting baseline."""
+        # Quiz history/stats are login-only, so the test acts as a signed-in user.
+        client = self._signup_fresh_client("reset@example.com")
         # 1. First ensure at least one quiz record is saved
         payload = {
             "pdf_name": "reset_test_doc.pdf",
@@ -216,27 +237,27 @@ class TestQuizRoutes(unittest.TestCase):
             "difficulty": "medium",
             "created_at": "2026-09-27 12:00:00"
         }
-        save_res = self.client.post("/quiz/save", data=json.dumps(payload), content_type="application/json")
+        save_res = client.post("/quiz/save", data=json.dumps(payload), content_type="application/json")
         self.assertEqual(save_res.status_code, 200)
 
         # Confirm data exists
-        history_before = self.client.get("/quiz/history").get_json()
+        history_before = client.get("/quiz/history").get_json()
         self.assertGreaterEqual(len(history_before["history"]), 1)
 
         # 2. Call /quiz/reset
-        reset_res = self.client.post("/quiz/reset")
+        reset_res = client.post("/quiz/reset")
         self.assertEqual(reset_res.status_code, 200)
         reset_data = reset_res.get_json()
         self.assertTrue(reset_data["success"])
         self.assertIn("reset", reset_data["message"].lower())
 
         # 3. Verify history is empty
-        history_after = self.client.get("/quiz/history").get_json()
+        history_after = client.get("/quiz/history").get_json()
         self.assertTrue(history_after["success"])
         self.assertEqual(len(history_after["history"]), 0)
 
         # 4. Verify stats return to initial Beginner state
-        stats_after = self.client.get("/quiz/stats").get_json()
+        stats_after = client.get("/quiz/stats").get_json()
         self.assertTrue(stats_after["success"])
         stats = stats_after["stats"]
         self.assertEqual(stats["total_quizzes"], 0)

@@ -54,18 +54,18 @@
             <p class="login-tagline">Sign in to keep your streak alive</p>
 
             <div class="login-card">
-                <form id="authForm" class="login-form" novalidate>
+                <form id="authForm" class="login-form" novalidate autocomplete="off">
                     <div class="login-field" id="authNameField" hidden>
                         <span class="login-field-icon" aria-hidden="true" data-icon="user"></span>
                         <input id="authName" name="name" type="text" placeholder="Display name (optional)" maxlength="40" autocomplete="name">
                     </div>
                     <div class="login-field">
                         <span class="login-field-icon" aria-hidden="true" data-icon="mail"></span>
-                        <input id="authEmail" name="email" type="email" inputmode="email" placeholder="Email address" maxlength="254" autocomplete="email" required>
+                        <input id="authEmail" name="email" type="email" inputmode="email" placeholder="Email address" maxlength="254" autocomplete="off" required>
                     </div>
                     <div class="login-field">
                         <span class="login-field-icon" aria-hidden="true" data-icon="lock"></span>
-                        <input id="authPassword" name="password" type="password" placeholder="Password" maxlength="128" autocomplete="current-password" required>
+                        <input id="authPassword" name="password" type="password" placeholder="Password" maxlength="128" autocomplete="off" required>
                         <button type="button" id="authEyeBtn" class="login-eye-btn" aria-label="Show password" title="Show password" data-icon="eye"></button>
                     </div>
                     <div id="authError" class="login-error" role="alert" aria-live="assertive"></div>
@@ -167,7 +167,7 @@
                         </div>
                         <h2 class="upload-heading">Drag and drop your PDF here</h2>
                         <p class="upload-subtext">or <span class="browse-link">browse from your computer</span></p>
-                        <span class="file-limits">Supports PDF files up to 30 MB</span>
+                        <span class="file-limits">Supports PDF files up to 15 MB</span>
                     </div>
 
                     <!-- Selected File State -->

@@ -6,7 +6,8 @@ import sqlite3
 import datetime
 import tempfile
 import time
-from flask import Flask, render_template, request, jsonify, session
+from flask import Flask, render_template, request, jsonify, session, make_response
+from html import escape
 from werkzeug.security import generate_password_hash, check_password_hash
 from dotenv import load_dotenv
 from google import genai
@@ -33,8 +34,9 @@ app = Flask(
     static_folder=os.path.join(BASE_DIR, 'static'),
     static_url_path='/static'
 )
-# Limit maximum upload size to 30 MB
-app.config['MAX_CONTENT_LENGTH'] = 30 * 1024 * 1024
+# Limit maximum upload size to 15 MB (large binaries are the main cause of
+# out-of-memory restarts on the 512 MB Render instance).
+app.config['MAX_CONTENT_LENGTH'] = 15 * 1024 * 1024
 
 # 3b. Login sessions: Flask stores a signed cookie in the browser, so no
 # server-side session storage is needed (works on serverless too). A stable
@@ -462,6 +464,64 @@ def me():
     }})
 
 
+# Accounts allowed to view the admin dashboard.
+ADMIN_EMAILS = ['alexx11706@gmail.com', 'flicker@example.com']
+
+
+@app.route('/admin/users', methods=['GET'])
+def admin_users():
+    """Admin-only user list. Signed-in accounts in ADMIN_EMAILS see every
+    user; anyone else (including guests) gets 403."""
+    user = get_current_user()
+    if not user or user.get('email') not in ADMIN_EMAILS:
+        return make_response("403 Forbidden: you do not have access to this page.", 403)
+
+    def _fetch():
+        conn = get_db_connection()
+        try:
+            cursor = conn.cursor()
+            cursor.execute(
+                "SELECT id, email, display_name, created_at FROM users ORDER BY id ASC"
+            )
+            return [dict(row) for row in cursor.fetchall()]
+        finally:
+            conn.close()
+
+    try:
+        users = execute_db_with_retry(_fetch)
+    except Exception as e:
+        return make_response(f"Database error: {str(e)}", 500)
+
+    rows_html = "".join(
+        "<tr>"
+        f"<td>{u['id']}</td>"
+        f"<td>{escape(u['email'] or '')}</td>"
+        f"<td>{escape(u.get('display_name') or '')}</td>"
+        f"<td>{escape(u.get('created_at') or '')}</td>"
+        "</tr>"
+        for u in users
+    )
+    return make_response(f"""<!DOCTYPE html>
+<html>
+<head><meta charset="utf-8"><title>StudySnap Admin — Users</title>
+<style>
+  body {{ font-family: 'Segoe UI', Arial, sans-serif; background: #0c0817; color: #ede7fa; padding: 32px; }}
+  table {{ border-collapse: collapse; width: 100%; max-width: 720px; background: rgba(255,255,255,0.04); }}
+  th, td {{ border: 1px solid rgba(168,85,247,0.25); padding: 10px 14px; text-align: left; }}
+  th {{ background: rgba(124,58,237,0.25); color: #c4b5fd; }}
+  h1 {{ font-size: 1.4rem; }} p {{ color: #a78bfa; }}
+</style></head>
+<body>
+<h1>StudySnap — Registered Users ({len(users)} total)</h1>
+<table>
+  <thead><tr><th>ID</th><th>Email</th><th>Display Name</th><th>Created At</th></tr></thead>
+  <tbody>{rows_html}</tbody>
+</table>
+<p><a href="/" style="color:#8b5cf6">Back to StudySnap</a></p>
+</body>
+</html>""", 200)
+
+
 @app.route('/summarize', methods=['POST'])
 @app.route('/api/summarize', methods=['POST'])
 def summarize():
@@ -539,7 +599,6 @@ def summarize():
             fallback_models=[
                 "gemini-3.5-flash-lite",
                 "gemini-flash-latest",
-                "gemini-3.8-flash",
             ],
             max_attempts=4,
             retry_delay_seconds=3.0,
@@ -655,7 +714,6 @@ def word_help():
             fallback_models=[
                 "gemini-3.5-flash-lite",
                 "gemini-flash-latest",
-                "gemini-3.8-flash",
             ],
             max_attempts=4,
             retry_delay_seconds=3.0,
@@ -803,7 +861,6 @@ def generate_quiz():
             fallback_models=[
                 "gemini-3.5-flash-lite",
                 "gemini-flash-latest",
-                "gemini-3.8-flash",
             ],
             max_attempts=4,
             retry_delay_seconds=3.0,
@@ -976,25 +1033,26 @@ def save_quiz_result():
 def get_quiz_history():
     """Retrieves past quiz attempts from SQLite, scoped to the signed-in user.
 
-    A logged-in user only ever sees their own attempts; a guest sees rows with
-    no owner (user_id IS NULL), which is what existed before accounts.
+    Quiz history is login-only: guests (no session) get 401 so the shared
+    anonymous bucket can no longer leak one guest's scores to another.
     """
     try:
         current_user = get_current_user()
+
+        if not current_user:
+            return jsonify({
+                "success": False,
+                "error": "Please log in to save and track your progress."
+            }), 401
 
         def _fetch():
             conn = get_db_connection()
             try:
                 cursor = conn.cursor()
-                if current_user:
-                    cursor.execute(
-                        "SELECT * FROM quiz_results WHERE user_id = ? ORDER BY id DESC",
-                        (current_user['id'],)
-                    )
-                else:
-                    cursor.execute(
-                        "SELECT * FROM quiz_results WHERE user_id IS NULL ORDER BY id DESC"
-                    )
+                cursor.execute(
+                    "SELECT * FROM quiz_results WHERE user_id = ? ORDER BY id DESC",
+                    (current_user['id'],)
+                )
                 return [dict(row) for row in cursor.fetchall()]
             finally:
                 conn.close()
@@ -1060,23 +1118,25 @@ def reset_quiz_data():
 @app.route('/api/quiz/progress', methods=['GET'])
 def get_quiz_stats():
     """Computes aggregated quiz stats + full history, scoped to the signed-in
-    user (guest bucket = rows without an owner)."""
+    user. Login-only: guests (no session) get 401 so the shared anonymous
+    bucket cannot leak one guest's scores to another."""
     try:
         current_user = get_current_user()
+
+        if not current_user:
+            return jsonify({
+                "success": False,
+                "error": "Please log in to save and track your progress."
+            }), 401
 
         def _fetch():
             conn = get_db_connection()
             try:
                 cursor = conn.cursor()
-                if current_user:
-                    cursor.execute(
-                        "SELECT * FROM quiz_results WHERE user_id = ? ORDER BY id DESC",
-                        (current_user['id'],)
-                    )
-                else:
-                    cursor.execute(
-                        "SELECT * FROM quiz_results WHERE user_id IS NULL ORDER BY id DESC"
-                    )
+                cursor.execute(
+                    "SELECT * FROM quiz_results WHERE user_id = ? ORDER BY id DESC",
+                    (current_user['id'],)
+                )
                 return [dict(row) for row in cursor.fetchall()]
             finally:
                 conn.close()
@@ -1210,7 +1270,7 @@ def handle_405(e):
 @app.errorhandler(413)
 def handle_413(e):
     return jsonify({
-        "error": "File size exceeds the 30MB limit (413).",
+        "error": "That PDF is too large — the limit is 15 MB. Please upload a smaller file.",
         "success": False
     }), 413
 

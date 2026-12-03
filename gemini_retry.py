@@ -126,6 +126,16 @@ def retry_gemini_operation(
     raise last_error
 
 
+# Cap the model fallback chain so retry budgets stay bounded:
+# 2 attempts per model x at most 3 models = 6 attempts maximum (fix for the
+# 120s Gunicorn timeout on Render: a longer chain could never finish in time).
+MAX_MODELS_PER_CALL = 3
+
+# Per-request HTTP timeout in seconds so a hung Gemini request fails fast
+# instead of burning the entire retry budget on one call.
+REQUEST_TIMEOUT_SECONDS = 30
+
+
 def call_gemini_with_retry(
     client: genai.Client,
     prompt: Optional[str] = None,
@@ -134,15 +144,17 @@ def call_gemini_with_retry(
     primary_model: str = DEFAULT_PRIMARY_MODEL,
     fallback_models: Optional[Union[str, List[str]]] = None,
     fallback_model: Optional[str] = None,
-    max_attempts: int = 4,
+    max_attempts: int = 2,
     retry_delay_seconds: float = 3.0,
     api_method: Optional[str] = None,
 ) -> Dict[str, Any]:
     """
     Executes a Gemini API request with automatic retry logic and model fallback.
 
-    - Retries on 503 or any temporary error with a 3-second wait, up to 4 attempts.
+    - Retries on 503 or any temporary error with a 3-second wait, up to 2 attempts
+      per model, across at most 3 models (6 total attempts max).
     - If a model returns 404 NOT_FOUND, immediately skips it and moves to the next fallback model.
+    - Every request carries a 30-second HTTP timeout so a hung call fails fast.
     - If all fail, displays and returns: 'Gemini is busy right now, please try again in a minute.'
 
     Args:
@@ -188,6 +200,10 @@ def call_gemini_with_retry(
         if m and m not in models_to_try:
             models_to_try.append(m)
 
+    # Guard rail: never exceed MAX_MODELS_PER_CALL models per request, so the
+    # retry budget (attempts x models) cannot outlive the Render timeout.
+    models_to_try = models_to_try[:MAX_MODELS_PER_CALL]
+
     last_error: Optional[Exception] = None
     total_attempts = 0
 
@@ -221,6 +237,8 @@ def call_gemini_with_retry(
                     kwargs = {
                         "model": current_model,
                         "contents": payload,
+                        # Fail fast instead of hanging on a single slow request.
+                        "request_options": {"timeout": REQUEST_TIMEOUT_SECONDS},
                     }
                     if config is not None:
                         kwargs["config"] = config

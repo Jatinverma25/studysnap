@@ -163,15 +163,21 @@ class TestAuthRoutes(unittest.TestCase):
         client = self._signup_fresh_client("ivan@example.com", "hunter22")
         self.save_quiz("ivan.pdf", 7, 10, client)
 
-        anon_history = self.client.get('/quiz/history').get_json()['history']
-        pdfs = [row['pdf_name'] for row in anon_history]
-        self.assertNotIn("ivan.pdf", pdfs)
+        # Quiz history is login-only: guests get 401, not the shared bucket.
+        anon_res = self.client.get('/quiz/history')
+        self.assertEqual(anon_res.status_code, 401)
+
+    def test_guest_cannot_read_stats_without_login(self):
+        """Guests are blocked from /quiz/stats too (no shared-bucket leak)."""
+        stats_res = self.client.get('/quiz/stats')
+        self.assertEqual(stats_res.status_code, 401)
 
     def test_guest_saves_land_in_guest_bucket(self):
+        """Saves still succeed for guests (nothing is lost), they just cannot
+        read history/stats until they sign in."""
         self.assertEqual(self.save_quiz("guest.pdf", 5, 10).status_code, 200)
-        anon_history = self.client.get('/quiz/history').get_json()['history']
-        self.assertEqual(len(anon_history), 1)
-        self.assertEqual(anon_history[0]['pdf_name'], "guest.pdf")
+        # The anonymous bucket is no longer readable by guests (401).
+        self.assertEqual(self.client.get('/quiz/history').status_code, 401)
 
     def test_stats_scoped_to_user(self):
         client = self._signup_fresh_client("judy@example.com", "hunter22")

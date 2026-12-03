@@ -266,7 +266,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 );
             }
             if (response.status === 413) {
-                throw new Error(`File size is too large (413). Please upload a PDF under 30MB.`);
+                throw new Error(`File size is too large (413). Please upload a PDF under 15MB.`);
             }
 
             throw new Error(
@@ -470,6 +470,15 @@ document.addEventListener('DOMContentLoaded', () => {
                 // Proceed to reload anyway — the local cookie state gets cleared
                 // server-side on the next request either way.
             }
+            // Clear any credentials the browser is still holding so the login
+            // form comes back blank (not pre-filled and "locked").
+            try {
+                const emailEl = document.getElementById('authEmail');
+                const pwdEl = document.getElementById('authPassword');
+                const nameEl = document.getElementById('authName');
+                [emailEl, pwdEl, nameEl].forEach(el => { if (el) el.value = ''; });
+                document.querySelectorAll('#authForm input').forEach(el => el.blur());
+            } catch (err) { /* non-blocking */ }
             window.location.reload();
         });
     }
@@ -483,9 +492,9 @@ document.addEventListener('DOMContentLoaded', () => {
             return;
         }
 
-        const maxSize = 30 * 1024 * 1024;
+        const maxSize = 15 * 1024 * 1024;
         if (file.size > maxSize) {
-            showError('File size exceeds the 30MB limit.');
+            showError('File size exceeds the 15MB limit.');
             return;
         }
 
@@ -1829,6 +1838,22 @@ document.addEventListener('DOMContentLoaded', () => {
                 } else {
                     restorePanelMessage(chartEmptyState);
                 }
+                chartEmptyState.classList.remove('hidden');
+            }
+            scoreTrendChartCanvas.classList.add('hidden');
+            return;
+        }
+
+        // A single attempt cannot draw a trend: show a placeholder instead of
+        // a broken one-dot chart.
+        if (historyItems.length === 1) {
+            if (chartEmptyState) {
+                setPanelMessage(
+                    chartEmptyState,
+                    'trending-up',
+                    null,
+                    'Take 2 quizzes to see your trend 📈 — your first score is saved and shown in the stats above.'
+                );
                 chartEmptyState.classList.remove('hidden');
             }
             scoreTrendChartCanvas.classList.add('hidden');
