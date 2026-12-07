@@ -526,6 +526,28 @@ def admin_users():
 </html>""", 200)
 
 
+def parse_gemini_json(raw_text):
+    """Parses JSON returned by Gemini, tolerating markdown fences and the
+    stray LaTeX backslashes Gemini often emits inside JSON strings
+    (e.g. "\\sqrt" -> "\\sqrt" which is an invalid JSON escape)."""
+    cleaned = (raw_text or "").strip()
+    if cleaned.startswith("```json"):
+        cleaned = cleaned[7:]
+    if cleaned.startswith("```"):
+        cleaned = cleaned[3:]
+    if cleaned.endswith("```"):
+        cleaned = cleaned[:-3]
+    cleaned = cleaned.strip()
+
+    try:
+        return json.loads(cleaned)
+    except json.JSONDecodeError:
+        # Escape backslashes that are not part of a valid JSON escape
+        # sequence (LaTeX commands like \\alpha, \\sqrt survive intact).
+        repaired = re.sub(r'\\(?!["\\/bfnrtuUx])', r'\\\\', cleaned)
+        return json.loads(repaired)
+
+
 @app.route('/summarize', methods=['POST'])
 @app.route('/api/summarize', methods=['POST'])
 def summarize():
@@ -616,20 +638,15 @@ def summarize():
                 "error": FRIENDLY_BUSY_MESSAGE
             }), 503
 
-        # 7. Parse JSON output
-        response_text = result["text"].strip()
+        # 7. Parse JSON output (tolerates markdown fences + stray LaTeX escapes)
         try:
-            summaries = json.loads(response_text)
-        except json.JSONDecodeError:
-            # Fallback cleanup in case markdown code blocks are returned
-            cleaned = response_text
-            if cleaned.startswith("```json"):
-                cleaned = cleaned[7:]
-            if cleaned.startswith("```"):
-                cleaned = cleaned[3:]
-            if cleaned.endswith("```"):
-                cleaned = cleaned[:-3]
-            summaries = json.loads(cleaned.strip())
+            summaries = parse_gemini_json(result["text"])
+        except json.JSONDecodeError as e:
+            print(f"[summarize] Gemini returned unparseable JSON: {e}")
+            return jsonify({
+                "success": False,
+                "error": "The AI returned a malformed response. Please try again."
+            }), 502
 
         return jsonify({
             "success": True,
@@ -877,19 +894,15 @@ def generate_quiz():
                 "error": FRIENDLY_BUSY_MESSAGE
             }), 503
 
-        # 7. Parse JSON output
-        response_text = result["text"].strip()
+        # 7. Parse JSON output (tolerates markdown fences + stray LaTeX escapes)
         try:
-            questions = json.loads(response_text)
-        except json.JSONDecodeError:
-            cleaned = response_text
-            if cleaned.startswith("```json"):
-                cleaned = cleaned[7:]
-            if cleaned.startswith("```"):
-                cleaned = cleaned[3:]
-            if cleaned.endswith("```"):
-                cleaned = cleaned[:-3]
-            questions = json.loads(cleaned.strip())
+            questions = parse_gemini_json(result["text"])
+        except json.JSONDecodeError as e:
+            print(f"[quiz/generate] Gemini returned unparseable JSON: {e}")
+            return jsonify({
+                "success": False,
+                "error": "The AI returned a malformed response. Please try again."
+            }), 502
 
         # If model returned an object with a "questions" key instead of direct array:
         if isinstance(questions, dict):
