@@ -271,7 +271,13 @@ def get_gemini_client():
             f"GEMINI_API_KEY is not detected in environment variables.{key_hint} "
             "Please ensure the variable name is GEMINI_API_KEY (uppercase). On Vercel, add it in Project Settings → Environment Variables, then redeploy."
         )
-    return genai.Client(api_key=api_key)
+    # Timeout lives here: this SDK exposes NO per-request timeout kwarg on
+    # generate_content(), so http_options is the only supported knob.
+    from gemini_retry import REQUEST_TIMEOUT_MS
+    return genai.Client(
+        api_key=api_key,
+        http_options=types.HttpOptions(timeout=REQUEST_TIMEOUT_MS),
+    )
 
 
 @app.route('/health', methods=['GET'])

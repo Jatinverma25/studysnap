@@ -131,9 +131,11 @@ def retry_gemini_operation(
 # 120s serverless timeout: a longer chain could never finish in time).
 MAX_MODELS_PER_CALL = 3
 
-# Per-request HTTP timeout in seconds so a hung Gemini request fails fast
-# instead of burning the entire retry budget on one call.
-REQUEST_TIMEOUT_SECONDS = 30
+# Per-request HTTP timeout in milliseconds so a hung Gemini request fails
+# fast instead of burning the entire retry budget on one call. Applied to the
+# genai.Client via http_options TIMEOUT (this SDK has NO request_options kwarg
+# on generate_content()).
+REQUEST_TIMEOUT_MS = 30000
 
 
 def call_gemini_with_retry(
@@ -237,8 +239,6 @@ def call_gemini_with_retry(
                     kwargs = {
                         "model": current_model,
                         "contents": payload,
-                        # Fail fast instead of hanging on a single slow request.
-                        "request_options": {"timeout": REQUEST_TIMEOUT_SECONDS},
                     }
                     if config is not None:
                         kwargs["config"] = config
