@@ -3324,7 +3324,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (res.ok) {
                 const data = await res.json();
                 if (data && data.api_key_configured === false) {
-                    const platformName = data.platform === 'vercel' ? 'Vercel' : data.platform === 'render' ? 'Render' : 'hosting environment';
+                    const platformName = data.platform === 'vercel' ? 'Vercel' : 'hosting environment';
                     showError(
                         `Notice: GEMINI_API_KEY is not detected. Please add GEMINI_API_KEY in your ${platformName} dashboard under Environment variables and rebuild.`
                     );

@@ -5,12 +5,12 @@ StudySnap is an AI-powered web application that converts static PDF documents in
 **Live Demo:** [https://studysnap-navy.vercel.app/](https://studysnap-navy.vercel.app/)
 
 ## 🚀 Tech Stack
-*   **Backend:** Python, Flask, Gunicorn
+*   **Backend:** Python, Flask
 *   **Frontend:** HTML5, CSS3, Vanilla JavaScript
 *   **Database:** SQLite (Serverless single-file database)
 *   **AI Engine:** Google Gemini API (google-genai SDK)
 *   **Security:** Werkzeug (PBKDF2 password hashing), DOMPurify (XSS prevention)
-*   **Deployment:** Render / Vercel, GitHub
+*   **Deployment:** Vercel, GitHub
 
 ## ✨ Key Features
 *   **Three-way AI Summarization:** Easy, Deep, and Fun modes.

@@ -21,7 +21,7 @@ from gemini_retry import (
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
-# 1. Load environment variables from local .env and Render secret files (/etc/secrets/.env)
+# 1. Load environment variables from local .env and Vercel project settings
 load_dotenv()
 for extra_env in ['/etc/secrets/.env', os.path.join(BASE_DIR, '.env')]:
     if os.path.exists(extra_env):
@@ -35,7 +35,7 @@ app = Flask(
     static_url_path='/static'
 )
 # Limit maximum upload size to 15 MB (large binaries are the main cause of
-# out-of-memory restarts on the 512 MB Render instance).
+# out-of-memory restarts on Vercel's 1 GB function memory).
 app.config['MAX_CONTENT_LENGTH'] = 15 * 1024 * 1024
 
 # 3b. Login sessions: Flask stores a signed cookie in the browser, so no
@@ -47,13 +47,13 @@ app.permanent_session_lifetime = datetime.timedelta(days=30)
 app.config.update(
     SESSION_COOKIE_HTTPONLY=True,
     SESSION_COOKIE_SAMESITE='Lax',
-    # Only transmit the session cookie over HTTPS when deployed behind https.
-    SESSION_COOKIE_SECURE=bool(os.environ.get('RENDER') or os.environ.get('VERCEL')),
+    # Only transmit the session cookie over HTTPS when deployed on Vercel (https).
+    SESSION_COOKIE_SECURE=bool(os.environ.get('VERCEL')),
 )
 
 # 3. Determine data directory: on Vercel / Serverless, project files are read-only, so use /tmp
 # NOTE on persistence: /tmp is ephemeral (wiped on cold start/redeploy) and each
-# serverless instance / gunicorn worker can see a different copy. SQLite history
+# serverless instance can see a different copy. SQLite history
 # therefore cannot stay consistent across instances. For production persistence,
 # mount a persistent disk and set STUDY_SNAP_DATA_DIR to it (or migrate to an
 # external DB like Postgres). Single worker is also required for SQLite.
@@ -214,9 +214,9 @@ def find_gemini_api_key():
     """
     Robust API key resolution:
     - Checks exact environment variables (GEMINI_API_KEY, GOOGLE_API_KEY, etc.)
-    - Case-insensitive & normalized search across all os.environ keys (solves Linux/Render case issues)
+    - Case-insensitive & normalized search across all os.environ keys (solves Linux/Vercel case issues)
     - Strips any accidental surrounding quotes or whitespace
-    - Checks Render secret files (/etc/secrets/.env) and local .env
+    - Checks local .env file
     """
     # 1. Standard environment variable names
     standard_keys = [
@@ -238,7 +238,7 @@ def find_gemini_api_key():
         if normalized_k in target_names and v and v.strip():
             return v.strip().strip('"').strip("'").strip()
 
-    # 3. Check Render Secret Files path (/etc/secrets/.env) and local .env file
+    # 3. Check local .env file (Vercel injects env vars directly at runtime)
     for env_file in ["/etc/secrets/.env", os.path.join(BASE_DIR, ".env")]:
         if os.path.exists(env_file):
             try:
@@ -261,7 +261,7 @@ def find_gemini_api_key():
 def get_gemini_client():
     api_key = find_gemini_api_key()
     if not api_key:
-        # Detect any similar keys to help diagnose typos on Render or Vercel
+        # Detect any similar keys to help diagnose typos on Vercel
         matched_keys = [
             k for k in os.environ.keys()
             if any(term in k.upper() for term in ["API", "KEY", "GEMINI", "GOOGLE"])
@@ -269,7 +269,7 @@ def get_gemini_client():
         key_hint = f" Found existing environment variables: {matched_keys}." if matched_keys else ""
         raise ValueError(
             f"GEMINI_API_KEY is not detected in environment variables.{key_hint} "
-            "Please ensure the variable name is GEMINI_API_KEY (uppercase), and if on Render, click 'Save Changes' and wait for the redeploy to complete."
+            "Please ensure the variable name is GEMINI_API_KEY (uppercase). On Vercel, add it in Project Settings → Environment Variables, then redeploy."
         )
     return genai.Client(api_key=api_key)
 
@@ -283,8 +283,6 @@ def health_check():
     platform = "local"
     if os.environ.get("VERCEL"):
         platform = "vercel"
-    elif os.environ.get("RENDER"):
-        platform = "render"
 
     db_ok = False
     db_error = None

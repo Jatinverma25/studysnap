@@ -128,7 +128,7 @@ def retry_gemini_operation(
 
 # Cap the model fallback chain so retry budgets stay bounded:
 # 2 attempts per model x at most 3 models = 6 attempts maximum (fix for the
-# 120s Gunicorn timeout on Render: a longer chain could never finish in time).
+# 120s serverless timeout: a longer chain could never finish in time).
 MAX_MODELS_PER_CALL = 3
 
 # Per-request HTTP timeout in seconds so a hung Gemini request fails fast
@@ -201,7 +201,7 @@ def call_gemini_with_retry(
             models_to_try.append(m)
 
     # Guard rail: never exceed MAX_MODELS_PER_CALL models per request, so the
-    # retry budget (attempts x models) cannot outlive the Render timeout.
+    # retry budget (attempts x models) cannot outlive the serverless timeout.
     models_to_try = models_to_try[:MAX_MODELS_PER_CALL]
 
     last_error: Optional[Exception] = None
