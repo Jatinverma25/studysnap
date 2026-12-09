@@ -15,6 +15,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const loadingSection = document.getElementById('loadingSection');
     const loadingTitle = document.getElementById('loadingTitle');
     const loadingStatus = document.getElementById('loadingStatus');
+    const siteHeader = document.querySelector('header.header');
     const errorMessage = document.getElementById('errorMessage');
     const errorText = document.getElementById('errorText');
     const dismissErrorBtn = document.getElementById('dismissErrorBtn');
@@ -633,6 +634,23 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
+    // Loading overlay: hides the whole header (streak, My Progress, theme
+    // switch, account chip) so nothing in the nav is clickable while the AI
+    // is working, and brings it back when the overlay closes. Centralised so
+    // every show/hide of loadingSection stays in sync with the header.
+    function setLoadingState(isLoading) {
+        if (!loadingSection) return;
+        if (isLoading) {
+            loadingSection.classList.remove('hidden');
+            if (siteHeader) siteHeader.classList.add('header-loading-hidden');
+            document.body.classList.add('is-loading');
+        } else {
+            loadingSection.classList.add('hidden');
+            if (siteHeader) siteHeader.classList.remove('header-loading-hidden');
+            document.body.classList.remove('is-loading');
+        }
+    }
+
     // Helper: escape a string so it can be safely embedded in HTML markup.
     function escapeHtml(str) {
         return String(str ?? '')
@@ -782,7 +800,7 @@ document.addEventListener('DOMContentLoaded', () => {
         uploadSection.classList.add('hidden');
         quizSection.classList.add('hidden');
         resultsSection.classList.add('hidden');
-        loadingSection.classList.remove('hidden');
+        setLoadingState(true);
         startLoadingAnimation('Analyzing your document...', summaryLoadingSteps);
 
         const formData = new FormData();
@@ -800,7 +818,7 @@ document.addEventListener('DOMContentLoaded', () => {
             resultDocName.textContent = data.filename || selectedFile.name;
 
             stopLoadingAnimation();
-            loadingSection.classList.add('hidden');
+            setLoadingState(false);
             resultsSection.classList.remove('hidden');
             switchMode('easy');
             recordStudyActivity();
@@ -808,7 +826,7 @@ document.addEventListener('DOMContentLoaded', () => {
         } catch (err) {
             console.error(err);
             stopLoadingAnimation();
-            loadingSection.classList.add('hidden');
+            setLoadingState(false);
             uploadSection.classList.remove('hidden');
             showError(err.message || 'An error occurred while communicating with the server.');
         }
@@ -992,7 +1010,7 @@ document.addEventListener('DOMContentLoaded', () => {
         uploadSection.classList.add('hidden');
         resultsSection.classList.add('hidden');
         quizSection.classList.add('hidden');
-        loadingSection.classList.remove('hidden');
+        setLoadingState(true);
 
         const capDiff = diffToUse.charAt(0).toUpperCase() + diffToUse.slice(1);
         startLoadingAnimation(`Crafting ${countToUse} ${capDiff} Questions...`, quizLoadingSteps);
@@ -1017,13 +1035,13 @@ document.addEventListener('DOMContentLoaded', () => {
             quizQuestions = data.questions;
             activeQuizDifficulty = difficulty;
             stopLoadingAnimation();
-            loadingSection.classList.add('hidden');
+            setLoadingState(false);
             startQuizSession();
 
         } catch (err) {
             console.error(err);
             stopLoadingAnimation();
-            loadingSection.classList.add('hidden');
+            setLoadingState(false);
             if (summariesData) {
                 resultsSection.classList.remove('hidden');
             } else {
@@ -2145,7 +2163,7 @@ document.addEventListener('DOMContentLoaded', () => {
         uploadSection.classList.add('hidden');
         resultsSection.classList.add('hidden');
         quizSection.classList.add('hidden');
-        loadingSection.classList.add('hidden');
+        setLoadingState(false);
         progressSection.classList.remove('hidden');
 
         document.body.classList.add('progress-page-active');

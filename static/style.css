@@ -105,6 +105,14 @@ body.auth-in .app-container { display: flex; }
     gap: 16px;
 }
 
+/* Hide the entire top nav (streak counter, My Progress, theme switch,
+   account chip) while the "Analyzing your document..." loading overlay is
+   active, so it cannot be clicked during AI generation. One rule covers
+   desktop and mobile; the header returns automatically when loading ends. */
+.header.header-loading-hidden {
+    display: none !important;
+}
+
 /* ========================================================
    UIVERSE.IO ANIMATED THEME SWITCH (by Galahhad)
    ======================================================== */
