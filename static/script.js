@@ -1352,20 +1352,25 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     // Save Quiz Result Endpoint
+    // Guests can't read server-side history (login-only), so the last quiz
+    // is kept in memory and shown in My Progress for the current session.
+    let lastSavedQuizResult = null;
+
     async function saveQuizResultToDatabase(score, total, percentage, performanceMessage, difficulty = 'medium') {
+        lastSavedQuizResult = {
+            pdf_name: selectedFile ? selectedFile.name : 'document.pdf',
+            score: score,
+            total: total,
+            percentage: percentage,
+            difficulty: difficulty,
+            performance_message: performanceMessage,
+            created_at: new Date().toLocaleString()
+        };
         try {
             const res = await fetch('/quiz/save', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    pdf_name: selectedFile ? selectedFile.name : 'document.pdf',
-                    score: score,
-                    total: total,
-                    percentage: percentage,
-                    difficulty: difficulty,
-                    performance_message: performanceMessage,
-                    created_at: new Date().toLocaleString()
-                })
+                body: JSON.stringify(lastSavedQuizResult)
             });
             await safeParseJsonResponse(res, 'saving quiz result');
         } catch (err) {
@@ -2027,6 +2032,14 @@ document.addEventListener('DOMContentLoaded', () => {
         } catch (err) {
             console.warn('Unified progress fetch failed, trying fallbacks:', err);
             progressErr = (err && err.message) || 'unknown network error';
+
+            // Guest (login-only history): show the quiz they just finished
+            // from this session instead of an empty dashboard.
+            if (/please log in/i.test(progressErr) && lastSavedQuizResult) {
+                historyItems = [lastSavedQuizResult];
+                cachedQuizHistory = historyItems;
+                progressErr = null;
+            }
 
             // Fallback 1: Try /quiz/stats
             try {
